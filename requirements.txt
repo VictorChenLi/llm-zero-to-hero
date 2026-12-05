@@ -1,0 +1,12 @@
+# 课程 1–8 所需（CPU 就够）
+torch
+numpy
+matplotlib
+scipy
+graphviz
+ipywidgets
+tiktoken
+jupyterlab
+ipykernel
+# 课程 9 (build-nanogpt / 复现 GPT-2) 额外需要，且需要 GPU：
+# transformers datasets tqdm

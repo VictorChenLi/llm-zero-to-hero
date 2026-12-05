@@ -1,0 +1,19 @@
+# 我的学习笔记
+
+每节课一个文件，例如 `01-micrograd.md`。建议每节记三件事：
+
+1. **一句话总结**：这节课到底在解决什么问题？
+2. **关键代码 / 公式**：自己重写一遍最核心的那几行。
+3. **疑问 & 实验**：改了什么参数、看到了什么现象。
+
+| 课 | 状态 | 笔记 |
+|---|---|---|
+| 1 micrograd | ⬜ | |
+| 2 makemore: bigram | ⬜ | |
+| 3 makemore: MLP | ⬜ | |
+| 4 makemore: BatchNorm | ⬜ | |
+| 5 makemore: Backprop Ninja | ⬜ | |
+| 6 makemore: WaveNet | ⬜ | |
+| 7 GPT from scratch | ⬜ | |
+| 8 GPT Tokenizer | ⬜ | |
+| 9 Reproduce GPT-2 (124M) | ⬜ | |
