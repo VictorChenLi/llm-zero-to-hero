@@ -9,8 +9,8 @@
 | 课 | 状态 | 笔记 |
 |---|---|---|
 | 1 micrograd | ⬜ | |
-| 2 makemore: bigram | ⬜ | |
-| 3 makemore: MLP | ⬜ | |
+| 2 makemore: bigram | ✅ | [笔记](02-makemore-bigram.md) · [one pager](02-从查表到神经网络.html) |
+| 3 makemore: MLP | 🟡 学习中 | [笔记](03-makemore-mlp.md) |
 | 4 makemore: BatchNorm | ⬜ | |
 | 5 makemore: Backprop Ninja | ⬜ | |
 | 6 makemore: WaveNet | ⬜ | |

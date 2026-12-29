@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从查表到神经网络</title>
+<meta name="claude:search" content="一页中文学习笔记：先介绍 Andrej Karpathy 的 makemore 第一部分在做什么并附视频链接，再说明为什么查表的参数量随上下文指数级增长，而神经网络只是线性增长。包含参数量对比图、Bigram 查表与单层网络的对照、训练循环四步。白底黑字配朱红色图表。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f6efec);--mute:light-dark(#5c5552,#b5a8a2);--hot:#ff4a1c;--hotink:light-dark(#c93208,#ff7a54);--line:light-dark(#dcd6d3,#3a2f2b);--soft:light-dark(#f4f1ef,#1e1613)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,p,figure,ol{margin:0;padding:0}
+.band{padding:clamp(28px,4vw,48px) max(5vw,16px)}
+.in{max-width:1080px;margin:auto}
+section.band{padding-top:0}
+.bg{background:var(--soft);padding:clamp(18px,2.6vw,28px);margin:24px 0 8px}
+.bg .two{margin-top:0}.ask{margin-top:16px}.vid{margin-top:14px;font-size:15px;color:var(--mute)}
+a{color:var(--hotink);text-underline-offset:3px;overflow-wrap:anywhere}
+.nb{white-space:nowrap}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.1;font-weight:900;text-wrap:balance}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.25;font-weight:900;margin-bottom:8px;text-wrap:balance}
+.lead{font-size:clamp(17px,2vw,20px);max-width:36em;margin-top:14px}
+.sub{color:var(--mute);max-width:44em}
+b{font-weight:700}
+#chart{display:block;width:100%;height:clamp(300px,42vw,430px);margin-top:18px}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.rule{border-top:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px clamp(20px,4vw,48px);margin-top:22px}
+.lane h3{font-size:18px;margin:0 0 12px;font-weight:700}
+.flow{display:flex;align-items:center;gap:10px}
+.flow svg{flex:none;width:112px;height:112px}
+.step{flex:1;background:var(--soft);padding:10px 8px;text-align:center;font-size:15px;line-height:1.35}
+.step.end{background:var(--hot);color:#160500;font-weight:700}
+.lane{display:flex;flex-direction:column}.lane p{margin-bottom:14px}
+.flow.g{align-items:center}.flow.g svg{width:96px;height:96px}
+.rows{flex:1}.row{display:grid;grid-template-columns:5.4em minmax(0,1fr) 3.4em 4.6em;gap:6px;align-items:center;font-size:14px;line-height:1.9}
+.row i{height:14px;width:var(--w);background:var(--hot)}.row i.o{background:var(--line)}.row b,.row em{text-align:right;font-style:normal}.row em{color:var(--mute);font-size:13px}
+#loss{display:block;width:100%;height:190px;margin-top:auto}
+.limit{margin-top:22px;border:2px solid var(--hot);padding:16px 18px}
+.arr{flex:none;color:var(--mute)}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:14px;color:var(--mute);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{font-weight:700;border-bottom:0}
+td.h{color:var(--hotink);font-weight:700}
+.loop{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.loop li{background:var(--soft);padding:14px}
+.loop b{display:block;font-size:18px}
+.loop span{font-size:15px;color:var(--mute);line-height:1.45;display:block;margin-top:4px}
+.end{background:var(--hot);color:#160500}
+.last{background:var(--hot);color:#160500}
+.last p{font-size:clamp(24px,3.6vw,36px);font-weight:900;line-height:1.3;text-wrap:balance}
+.last small{display:block;font-size:16px;margin-top:12px;font-weight:500}
+@media(max-width:640px){.flow.g svg,.flow.g .arr{display:none}.two{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}th,td{padding:8px 4px}th{font-size:13px}.flow svg{width:84px;height:84px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>语言模型为什么不能只靠数格子</h1>
+<p class="lead">只看 1 个字母时，神经网络和查表做的是<b>同一件事</b>。上下文一变长，查表的参数量<b>指数级爆炸</b>，神经网络只是<b>线性增长</b>。</p>
+<div class="bg">
+<h2>背景：makemore 在做什么</h2>
+<div class="two">
+<p>makemore 是 Andrej Karpathy 的免费视频课，从零开始手写语言模型。给它约 3.2 万个英文名字，它会学着造出<b>听起来像名字的新名字</b>。</p>
+<p><b>第一部分的目标</b>是用最简单的模型 Bigram（看 1 个字母，猜下一个），走通训练、生成、用 Loss 打分这一整套流程。后面几集再一步步升级到 GPT 用的 Transformer。</p>
+</div>
+<p class="ask">同一个 Bigram，视频里做了两遍：先用统计查表，再训练神经网络，结果几乎一样。<b>那为什么还要用神经网络？看下图。</b></p>
+<p class="vid">视频（约 2 小时）：<a href="https://www.youtube.com/watch?v=PaCmpygFfXo">The spelled-out intro to language modeling: building makemore</a><br><span class="nb">youtu.be/PaCmpygFfXo</span></p>
+</div>
+<svg id="chart" role="img" aria-label="参数量随上下文长度变化：查表从 729 涨到约 206 万亿，神经网络从 4,097 涨到 12,097"></svg>
+<p class="note">纵轴是参数量，均匀刻度，每一格都是 5,000 个。如果图高 10 厘米，查表看 9 个字母的点要画到约 69 万公里高，比月球还远。内存按每个参数 4 字节算。</p>
+</div></header>
+
+<section class="band"><div class="in rule" style="padding-top:22px">
+<h2><span class="nb">只看 1 个字母：</span><wbr><span class="nb">神经网络就是在查表</span></h2>
+<p class="sub">Bigram 用当前字母预测下一个。词表是 26 个字母加 1 个起止符，共 27 个，所以两边都是一张 <span class="nb">27 × 27</span> 的表。区别是表里的数字怎么来。</p>
+<div class="two">
+<div class="lane"><h3>查表：显性的统计学，概率是数出来的</h3>
+<p>每一格存的，是从训练数据里算出来的概率：看到这个字母时，下一个是那个字母的可能性有多大。比如 e 出现过 20,423 次，其中 3,983 次名字到此结束，概率就是 19.5%：</p>
+<div class="flow g"><svg class="grid" viewBox="0 0 108 108" aria-hidden="true"></svg><i class="arr">→</i><div class="rows"><div class="row"><span>结束</span><i style="--w:43%"></i><b>19.5%</b><em>3,983 次</em></div><div class="row"><span>l</span><i style="--w:35%"></i><b>15.9%</b><em>3,248 次</em></div><div class="row"><span>n</span><i style="--w:29%"></i><b>13.1%</b><em>2,675 次</em></div><div class="row"><span>r</span><i style="--w:21%"></i><b>9.6%</b><em>1,958 次</em></div><div class="row"><span>其他 23 个</span><i style="--w:93%" class=o></i><b>41.9%</b><em>8,559 次</em></div></div></div></div>
+<div class="lane"><h3>神经网络：权重是训练出来的</h3>
+<p>表里存的是权重，一开始全是随机数。取出 e 那一行，过 Softmax 变成概率，再用 Loss（越低越准）一步步调整：</p>
+<svg id="loss" role="img" aria-label="网络的 Loss 从 3.89 降到 2.47，逼近查表的 2.45"></svg></div>
+</div>
+<p class="limit"><b>所以只看 1 个字母时，网络只会无限逼近查表的概率，不会比它更好。</b>训练 5,000 步后，网络的 Loss 是 2.4543，查表是 2.4540。两边都只看得到当前这 1 个字母，数出来的概率已经是训练数据上的最优答案。想更准，就得看更多字母。</p>
+<p class="note">数字用课程里的名字数据（names.txt，32,033 个名字）实际算出。</p>
+</div></section>
+
+<section class="band"><div class="in rule" style="padding-top:22px">
+<h2>看更多字母：格子不够用了</h2>
+<div class="two" style="margin-top:12px">
+<p><b>查表：每种组合一个格子。</b>多看 1 个字母，参数量就乘以 27。训练数据再多也填不满，绝大多数格子是 0。</p>
+<p><b>神经网络：只给每个字母一个向量。</b>27 个字母各用 10 个数表示，再拼起来送进隐藏层。多看 1 个字母，只多 1,000 个参数。</p>
+</div>
+<table>
+<thead><tr><th>上下文</th><th>查表</th><th>神经网络</th><th>查表是网络的</th></tr></thead>
+<tbody>
+<tr><td>1 个字母</td><td>729</td><td>4,097</td><td>0.18 倍</td></tr>
+<tr><td>2 个字母</td><td>19,683</td><td>5,097</td><td>3.9 倍</td></tr>
+<tr><td>3 个字母</td><td>531,441</td><td>6,097</td><td>87 倍</td></tr>
+<tr><td>9 个字母</td><td>约 206 万亿</td><td>12,097</td><td class="h">约 170 亿倍</td></tr>
+</tbody></table>
+<p class="note">神经网络指 makemore 第二部分的 MLP，隐藏层 100 个神经元。只看 1 个字母时，它反而更大。</p>
+<div class="two">
+<p><b>为什么省？</b>所有组合共用同一套权重，不再各占一格。Embedding 又把每个字母从 27 维压到 10 维，再省一截。</p>
+<p><b>还能泛化。</b>相似的字母会学到相近的向量，遇到没见过的组合也能合理地猜。查表只能查到一个 0。</p>
+</div>
+</div></section>
+
+<section class="band"><div class="in rule" style="padding-top:22px">
+<h2>这也是为什么，<span class="nb">只靠统计的语言模型走不远</span></h2>
+<p class="sub">在神经网络之前，自然语言处理就是用这种统计方法预测下一个词的，叫 n-gram。字母只有 27 个，词却有成千上万个。就算词表只有 1 万个词，表也会这样涨：</p>
+<table>
+<thead><tr><th>看前面几个词</th><th>表的格子数</th><th>需要的内存</th></tr></thead>
+<tbody>
+<tr><td>1 个词</td><td>1 亿</td><td>0.4 GB</td></tr>
+<tr><td>2 个词</td><td>1 万亿</td><td>4 TB</td></tr>
+<tr><td>3 个词</td><td>1 亿亿</td><td class="h">4 万 TB</td></tr>
+</tbody></table>
+<p class="limit"><b>统计方法要的内存是指数级增长，神经网络可以做到线性增长。</b>真实的 n-gram 系统只存出现过的组合，能省下不少内存，但没见过的组合还是猜不准，所以通常只看前面两到四个词。一句话稍微长一点，开头说了什么它就看不到了。</p>
+</div></section>
+
+<section class="band"><div class="in rule" style="padding-top:22px">
+<h2>不管怎么存，<span class="nb">标尺都是同一个 Loss</span></h2>
+<p class="sub">只取正确答案的概率 p，算 −log(p)，再取平均。p = 0.9 时 Loss 约 0.11，p = 0.01 时约 4.61：错得越离谱，罚得越重。网络就靠下面四步反复训练。</p>
+<ol class="loop">
+<li><b>前向计算</b><span>算出 Logits，过 Softmax，得到概率</span></li>
+<li><b>计算 Loss</b><span>看正确答案分到了多少概率</span></li>
+<li><b>反向传播</b><span>求出每个权重该往哪边调、调多少</span></li>
+<li><b>更新权重</b><span>沿梯度反方向走一小步，回到第一步</span></li>
+</ol>
+</div></section>
+
+<footer class="band last"><div class="in">
+<p>查表是把见过的都记下来，<br>神经网络是把规律记下来。</p>
+<small>学习笔记，来自 Andrej Karpathy 的 makemore。也在学 LLM 底层原理的话，欢迎一起探讨！</small>
+</div></footer>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+document.querySelectorAll('.grid').forEach(g=>{
+  let s='';
+  for(let r=0;r<27;r++)for(let c=0;c<27;c++)s+=`<rect x="${c*4}" y="${r*4}" width="3.2" height="3.2" fill="var(${r===5?'--hot':'--line'})"/>`;
+  g.innerHTML=s;
+});
+const svg=document.getElementById('chart');
+const T=n=>27**(n+1), M=n=>3097+1000*n;
+const draw=()=>{
+  const W=svg.clientWidth,H=svg.clientHeight,sm=W<560,l=sm?50:62,t=30,b=34,top=30000,rr=sm?10:14;
+  const x=n=>l+(n-1)/8*(W-l-rr), y=v=>H-b-v/top*(H-b-t), num=v=>v.toLocaleString('en-US');
+  const ns=[1,2,3,4,5,6,7,8,9], out=Math.log(top)/Math.log(27)-1;
+  const cv=[];for(let k=0;k<=60;k++){const n=1+(out-1)*k/60;cv.push(x(n)+','+y(T(n)))}
+  let s='';
+  for(let v=0;v<=top;v+=5000)s+=`<line x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${y(v)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${num(v)}</text>`;
+  const ax=x(out),aw=sm?9:12;
+  s+=`<polyline fill="none" stroke="var(--hot)" stroke-width="${sm?5:7}" stroke-linejoin="round" points="${cv.join(' ')}"/>`;
+  s+=`<polygon fill="var(--hot)" points="${ax-aw+1},${t+2} ${ax+aw+1},${t+2} ${ax+3},${t-22}"/>`;
+  s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="${sm?4:5}" points="${ns.map(n=>x(n)+','+y(M(n))).join(' ')}"/>`;
+  ns.forEach(n=>{
+    s+=`<circle cx="${x(n)}" cy="${y(M(n))}" r="${sm?5:7}" fill="var(--ink)"/>`;
+    if(n<3)s+=`<circle cx="${x(n)}" cy="${y(T(n))}" r="${sm?5:7}" fill="var(--hot)"/>`;
+    s+=`<text x="${n===9?W:x(n)}" y="${H-10}" text-anchor="${n===9?'end':n===1?'start':'middle'}" font-size="13" fill="var(--mute)">${n===1?(sm?'1 个':'看 1 个字母'):n===9?'9 个':n}</text>`;
+  });
+  const tx=ax+(sm?18:30), put=(X,Y,z,w,f,a,m)=>s+=`<text x="${X}" y="${Y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${a}" class="lab">${m}</text>`;
+  const y0=t+(sm?16:28);
+  put(tx,y0,sm?20:36,900,'var(--hotink)','start','查表：指数级增长');
+  put(tx,y0+(sm?23:32),sm?13:17,500,'var(--ink)','start','看 3 个字母就要 53 万个，已经冲出图外');
+  put(tx,y0+(sm?43:58),sm?13:17,500,'var(--ink)','start','看 9 个字母要约 206 万亿个，约 800 TB');
+  const yn=y(M(9))-(sm?44:50);
+  put(W-rr,yn,sm?20:30,900,'var(--ink)','end','神经网络：线性增长');
+  put(W-rr,yn+(sm?20:27),sm?13:17,500,'var(--ink)','end','看 9 个字母只要 12,097 个，不到 50 KB');
+  svg.innerHTML=s;
+  const g=svg.querySelector('polyline');
+  svg.querySelectorAll('.lab').forEach(e=>{const q=e.getBBox(),k=document.createElementNS(NS,'rect');
+    for(const [a,v] of Object.entries({x:q.x-6,y:q.y,width:q.width+12,height:q.height,fill:'var(--bg)'}))k.setAttribute(a,v);
+    svg.insertBefore(k,g)});
+};
+const lo=document.getElementById('loss'), pts=[[0,3.891],[1,3.452],[2,3.217],[3,3.063],[4,2.953],[5,2.873],[6,2.813],[7,2.769],[8,2.735],[12,2.649],[16,2.602],[20,2.573],[24,2.553],[28,2.538],[32,2.527],[36,2.519],[40,2.512],[44,2.506],[48,2.501],[52,2.497],[56,2.494],[60,2.491],[64,2.488],[68,2.486],[72,2.484],[76,2.482],[80,2.48],[84,2.479],[88,2.477],[92,2.476],[96,2.475],[100,2.474]];
+const dl=()=>{
+  const W=lo.clientWidth,H=lo.clientHeight,b=26,t=12,x=k=>8+k/100*(W-16),y=v=>H-b-(v-2.2)/1.8*(H-b-t);
+  let s=`<line x1="0" x2="${W}" y1="${H-b}" y2="${H-b}" stroke="var(--line)"/>`;
+  s+=`<line x1="0" x2="${W}" y1="${y(2.454)}" y2="${y(2.454)}" stroke="var(--hot)" stroke-width="3" stroke-dasharray="7 5"/>`;
+  s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`;
+  s+=`<circle cx="${x(0)}" cy="${y(pts[0][1])}" r="6" fill="var(--ink)"/>`;
+  s+=`<text x="${x(0)+16}" y="${y(pts[0][1])+6}" font-size="15" font-weight="700" fill="var(--ink)">网络，训练前 3.89</text>`;
+  s+=`<text x="${W}" y="${y(2.72)}" text-anchor="end" font-size="15" font-weight="700" fill="var(--ink)">训练 100 步 2.47</text>`;
+  s+=`<text x="${W}" y="${H-b-4}" text-anchor="end" font-size="14" font-weight="700" fill="var(--hotink)">查表 2.45</text>`;
+  s+=`<text x="0" y="${H-6}" font-size="13" fill="var(--mute)">第 0 步</text><text x="${W}" y="${H-6}" text-anchor="end" font-size="13" fill="var(--mute)">第 100 步</text>`;
+  lo.innerHTML=s;
+};
+const ro=new ResizeObserver(()=>{draw();dl()});ro.observe(svg);ro.observe(lo);draw();dl();
+}
+</script>
+</body>
+</html>
