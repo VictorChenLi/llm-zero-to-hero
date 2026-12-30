@@ -1,6 +1,6 @@
 # 第 2 课：makemore 1 — Bigram
 
-- 我的 one pager：[从查表到神经网络](02-从查表到神经网络.html)（下载或在本地用浏览器打开）
+- 我的 one pager：[从查表到神经网络](02-从查表到神经网络.html)（[在线版](https://victorchenli.github.io/llm-zero-to-hero/my-notes/02-从查表到神经网络.html)）
 - [视频](https://www.youtube.com/watch?v=PaCmpygFfXo) · [笔记本](../notebooks/02_makemore_bigrams.ipynb)
 
 ## 一句话总结
