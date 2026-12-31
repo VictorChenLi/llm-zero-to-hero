@@ -11,7 +11,7 @@
 | 1 micrograd | ⬜ | |
 | 2 makemore: bigram | ✅ | [笔记](02-makemore-bigram.md) · [one pager](02-从查表到神经网络.html) |
 | 3 makemore: MLP | 🟡 学习中 | [笔记](03-makemore-mlp.md) |
-| 4 makemore: BatchNorm | ⬜ | |
+| 4 makemore: BatchNorm | ✅ | [笔记](04-makemore-batchnorm.md) |
 | 5 makemore: Backprop Ninja | ⬜ | |
 | 6 makemore: WaveNet | ⬜ | |
 | 7 GPT from scratch | ⬜ | |
