@@ -14,6 +14,6 @@
 | 4 makemore: BatchNorm | ✅ | [笔记](04-makemore-batchnorm.md) |
 | 5 makemore: Backprop Ninja | ⏭️ 先跳过 | |
 | 6 makemore: WaveNet | ✅ | [笔记](06-makemore-wavenet.md) |
-| 7 GPT from scratch | ⬜ | |
+| 7 GPT from scratch | 🟡 学习中 | [Karpathy 的完整代码 Colab](https://colab.research.google.com/drive/1JMLa53HDuA-i7ZBmqV7ZnA3c_fvtXnx-?usp=sharing) |
 | 8 GPT Tokenizer | ⬜ | |
 | 9 Reproduce GPT-2 (124M) | ⬜ | |
