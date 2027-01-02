@@ -13,7 +13,7 @@
 | 3 makemore: MLP | 🟡 学习中 | [笔记](03-makemore-mlp.md) |
 | 4 makemore: BatchNorm | ✅ | [笔记](04-makemore-batchnorm.md) |
 | 5 makemore: Backprop Ninja | ⏭️ 先跳过 | |
-| 6 makemore: WaveNet | 🟡 学习中 | |
+| 6 makemore: WaveNet | ✅ | [笔记](06-makemore-wavenet.md) |
 | 7 GPT from scratch | ⬜ | |
 | 8 GPT Tokenizer | ⬜ | |
 | 9 Reproduce GPT-2 (124M) | ⬜ | |
